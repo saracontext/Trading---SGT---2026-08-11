@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGT Pace Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12242A;
+    --paper:#F3F1EA;
+    --stub:#FFFFFF;
+    --amber:#B9852F;
+    --amber-soft:#EFE1C4;
+    --teal:#12474A;
+    --teal-soft:#DCE9E8;
+    --green:#2B7A4B;
+    --green-soft:#E1F0E5;
+    --red:#B4402D;
+    --red-soft:#F6E1DC;
+    --line: rgba(18,36,42,0.14);
+    --muted: rgba(18,36,42,0.55);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    padding: 28px 16px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .board{
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  /* ---- Header strip ---- */
+  .header{
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:14px 14px 4px 4px;
+    padding:20px 26px 18px;
+    position:relative;
+    overflow:hidden;
+  }
+  .header::after{
+    content:"";
+    position:absolute;
+    right:-40px; top:-40px;
+    width:160px;height:160px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(185,133,47,0.35), transparent 70%);
+  }
+  .header .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin:0 0 6px;
+  }
+  .header h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:30px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .header .sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:rgba(243,241,234,0.65);
+    margin-top:8px;
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+  }
+  .header .sub b{color:var(--paper); font-weight:600;}
+
+  /* ---- Tabs (ticket stubs) ---- */
+  .tabs{
+    display:flex;
+    gap:0;
+    background:var(--teal);
+    padding: 0 10px;
+  }
+  .tab{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:rgba(243,241,234,0.6);
+    background:transparent;
+    border:none;
+    padding:13px 16px 11px;
+    cursor:pointer;
+    position:relative;
+    transition:color .15s ease;
+  }
+  .tab.active{color:var(--paper);}
+  .tab.active::after{
+    content:"";
+    position:absolute;
+    left:16px; right:16px; bottom:0;
+    height:3px;
+    background:var(--amber);
+    border-radius:2px 2px 0 0;
+  }
+  .tab .n{
+    font-weight:600;
+  }
+
+  /* ---- Legend row ---- */
+  .legend{
+    background:var(--stub);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .legend .keys{display:flex; gap:14px; flex-wrap:wrap;}
+  .legend .key{display:flex; align-items:center; gap:6px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .dot.g{background:var(--green);}
+  .dot.r{background:var(--red);}
+
+  /* ---- Ticket rows ---- */
+  .rows{
+    background:var(--stub);
+    border-radius:4px 4px 14px 14px;
+    overflow:hidden;
+    box-shadow: 0 1px 0 var(--line);
+  }
+  .colhead, .row{
+    display:grid;
+    grid-template-columns: 92px 1fr 1fr 1fr 78px 74px 74px;
+    column-gap:6px;
+    align-items:center;
+  }
+  .colhead{
+    padding:10px 18px 10px 22px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+    border-bottom:1px solid var(--line);
+  }
+  .colhead span{text-align:right;}
+  .colhead span:first-child{text-align:left;}
+  .colhead .cs{display:none;}
+
+  .row{
+    padding:11px 18px 11px 0;
+    border-bottom:1px dashed var(--line);
+    position:relative;
+  }
+  .row:last-child{border-bottom:none;}
+  .row:nth-child(even){background:rgba(18,36,42,0.025);}
+
+  .row::before{ /* punch hole */
+    content:"";
+    position:absolute;
+    left:0; top:50%;
+    transform:translate(-50%,-50%);
+    width:14px; height:14px;
+    background:var(--paper);
+    border-radius:50%;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .wk{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    font-weight:600;
+    padding-left:22px;
+  }
+  .wk .yr{color:var(--muted); font-weight:400; font-size:11px;}
+
+  .val{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13.5px;
+    text-align:right;
+    padding-right:6px;
+  }
+  .val .cap{
+    display:block;
+    font-family:'Inter',sans-serif;
+    font-size:9px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:2px;
+  }
+  .val.new{color:var(--muted); font-style:italic; font-family:'Inter',sans-serif; font-size:12px;}
+
+  .pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    font-weight:600;
+    text-align:center;
+    padding:4px 6px;
+    border-radius:6px;
+    margin-left:auto;
+    min-width:56px;
+  }
+  .pill.pos{color:var(--green); background:var(--green-soft);}
+  .pill.neg{color:var(--red); background:var(--red-soft);}
+  .pill.flat{color:var(--muted); background:rgba(18,36,42,0.06);}
+
+  .arrow{font-size:10px; margin-right:2px;}
+
+  footer{
+    max-width:880px;
+    margin: 14px auto 0;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    padding: 0 8px;
+  }
+
+  @media (max-width: 600px){
+    .colhead, .row{
+      grid-template-columns: 62px 1fr 1fr 1fr 56px 58px 58px;
+      column-gap:4px;
+    }
+    .header h1{font-size:24px;}
+    .header .sub{gap:8px 14px;}
+    .val{font-size:12px;}
+    .colhead{font-size:9.5px; padding-left:14px;}
+    .colhead .cf{display:none;}
+    .colhead .cs{display:inline;}
+    .wk{padding-left:14px; font-size:12px;}
+    .row::before{left:2px;}
+    .pill{min-width:44px; font-size:11px; padding:3px 4px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="board">
+  <div class="header">
+    <p class="eyebrow">Small Group Tours &middot; Trading Meeting</p>
+    <h1>SGT Pace Board</h1>
+    <div class="sub">
+      <span>This week: <b>Aug 11, 2026</b></span>
+      <span>vs Last week: <b>Aug 4, 2026</b></span>
+      <span>vs Same period: <b>2024</b></span>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-metric="avgPax">Avg Pax</button>
+    <button class="tab" data-metric="toursOpened">Tours Opened</button>
+    <button class="tab" data-metric="seatsUsed">Seats Used</button>
+  </div>
+
+  <div class="legend">
+    <span id="legendTitle">Average passengers per departure, by week</span>
+    <div class="keys">
+      <span class="key"><span class="dot g"></span> improving</span>
+      <span class="key"><span class="dot r"></span> declining</span>
+    </div>
+  </div>
+
+  <div class="rows">
+    <div class="colhead">
+      <span>Week</span>
+      <span>2024</span>
+      <span><span class="cf">2026 &middot; last wk</span><span class="cs">Last '26</span></span>
+      <span><span class="cf">2026 &middot; this wk</span><span class="cs">This '26</span></span>
+      <span>WoW</span>
+      <span>WoW %</span>
+      <span>YoY %</span>
+    </div>
+    <div id="rowsBody"></div>
+  </div>
+</div>
+
+<footer>Pulled Aug 11, 2026 &middot; "New" rows have just entered the 8-week window &mdash; no prior-week pull exists yet.</footer>
+
+<script>
+const data = {
+  avgPax: {
+    label: "Average passengers per departure, by week",
+    decimals: 2,
+    weeks: [
+      ["08/03/2026", 2.75, 4.22, 4.48],
+      ["08/10/2026", 3.50, 3.94, 4.50],
+      ["08/17/2026", 3.14, 3.38, 3.50],
+      ["08/24/2026", 3.78, 3.11, 3.16],
+      ["08/31/2026", 2.79, 4.08, 3.95],
+      ["09/07/2026", 3.54, 3.86, 4.07],
+      ["09/14/2026", 3.71, 3.78, 3.91],
+      ["09/21/2026", 3.67, 3.79, 3.83],
+      ["09/28/2026", 3.64, 3.92, 3.87],
+      ["10/05/2026", 3.46, 2.81, 2.69],
+      ["10/12/2026", 3.64, 3.62, 3.84],
+      ["10/19/2026", 2.50, 2.31, 2.33],
+      ["10/26/2026", 2.67, null, 2.64]
+    ]
+  },
+  toursOpened: {
+    label: "New tours opened for booking, by week",
+    decimals: 0,
+    weeks: [
+      ["08/03/2026", 8, 23, 23],
+      ["08/10/2026", 8, 17, 16],
+      ["08/17/2026", 7, 21, 24],
+      ["08/24/2026", 9, 19, 19],
+      ["08/31/2026", 28, 38, 43],
+      ["09/07/2026", 46, 56, 58],
+      ["09/14/2026", 36, 55, 57],
+      ["09/21/2026", 36, 56, 59],
+      ["09/28/2026", 28, 49, 55],
+      ["10/05/2026", 24, 42, 51],
+      ["10/12/2026", 22, 37, 43],
+      ["10/19/2026", 14, 35, 39],
+      ["10/26/2026", 3, null, 22]
+    ]
+  },
+  seatsUsed: {
+    label: "Seats used across open tours, by week",
+    decimals: 0,
+    weeks: [
+      ["08/03/2026", 22, 97, 103],
+      ["08/10/2026", 28, 67, 72],
+      ["08/17/2026", 22, 71, 84],
+      ["08/24/2026", 34, 59, 60],
+      ["08/31/2026", 78, 155, 170],
+      ["09/07/2026", 163, 216, 236],
+      ["09/14/2026", 156, 208, 223],
+      ["09/21/2026", 132, 212, 226],
+      ["09/28/2026", 102, 192, 213],
+      ["10/05/2026", 83, 118, 137],
+      ["10/12/2026", 80, 134, 165],
+      ["10/19/2026", 35, 81, 91],
+      ["10/26/2026", 8, null, 58]
+    ]
+  }
+};
+
+function fmt(n, decimals){
+  if(n === null || n === undefined) return null;
+  return n.toFixed(decimals);
+}
+
+function pctPill(value){
+  if(value === null) return `<span class="pill flat">&mdash;</span>`;
+  const pos = value > 0;
+  const flat = Math.abs(value) < 0.0005;
+  const cls = flat ? "flat" : (pos ? "pos" : "neg");
+  const arrow = flat ? "" : (pos ? "&#9650;" : "&#9660;");
+  return `<span class="pill ${cls}"><span class="arrow">${arrow}</span>${(value*100).toFixed(1)}%</span>`;
+}
+
+function deltaVal(cur, prev, decimals){
+  if(prev === null) return null;
+  return cur - prev;
+}
+
+function render(metricKey){
+  const m = data[metricKey];
+  document.getElementById('legendTitle').textContent = m.label;
+  const body = document.getElementById('rowsBody');
+  body.innerHTML = "";
+
+  m.weeks.forEach(([week, y2024, lw, tw]) => {
+    const [mmdd, yr] = [week.slice(0,5), week.slice(6)];
+    const wowDelta = deltaVal(tw, lw, m.decimals);
+    const wowPct = (lw === null) ? null : (tw/lw - 1);
+    const yoyPct = (y2024 === 0 || y2024 === null) ? null : (tw/y2024 - 1);
+
+    const lwCell = (lw === null)
+      ? `<div class="val new">New</div>`
+      : `<div class="val">${fmt(lw, m.decimals)}</div>`;
+
+    const wowDeltaCell = (wowDelta === null)
+      ? `<div class="val new">&mdash;</div>`
+      : `<div class="val">${wowDelta > 0 ? "+" : ""}${fmt(wowDelta, m.decimals)}</div>`;
+
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div class="wk">${mmdd}<span class="yr"> '${yr.slice(2)}</span></div>
+      <div class="val">${fmt(y2024, m.decimals)}</div>
+      ${lwCell}
+      <div class="val">${fmt(tw, m.decimals)}</div>
+      ${wowDeltaCell}
+      ${pctPill(wowPct)}
+      ${pctPill(yoyPct)}
+    `;
+    body.appendChild(row);
+  });
+}
+
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  render(btn.dataset.metric);
+});
+
+render('avgPax');
+</script>
+
+</body>
+</html>
